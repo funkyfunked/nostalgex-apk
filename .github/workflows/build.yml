@@ -1,0 +1,31 @@
+name: APK bauen
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Nostalgex Release-Tag"
+        default: "android-v1.0.0-19"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: chadMueller/Nostalgex
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Bauen
+        run: |
+          G=./gradlew
+          [ -f "$G" ] || G=android/gradlew
+          bash "$G" -p android :app:assembleDebug
+          cp android/app/build/outputs/apk/debug/*.apk nostalgex.apk
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" nostalgex.apk --repo "${{ github.repository }}" --title "${{ inputs.tag }}"
